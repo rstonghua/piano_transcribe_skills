@@ -1,0 +1,6 @@
+-r requirements-review.txt
+torch==2.10.0
+torchaudio==2.10.0
+setuptools==79.0.1
+ncls==0.0.68
+transkun==2.0.1

@@ -1,15 +1,15 @@
 # 初稿工具与成谱接口
 
-以下命令从用户扒谱工作区根目录运行：`./tools` 为外部工具目录示例，`./songs/我的曲目` 为歌曲目录示例，均不相对本 skill 的安装目录。实际布局不同时先定位对应资源；这些工具、模型与歌曲文件未包含在本仓库中。安装目录存在不代表模型推理已通过。
+以下命令从完整仓库工作区根目录运行：`./tools` 为工具目录，`./songs/我的曲目` 为歌曲目录示例，均不相对本 skill 的安装目录。仓库附带 `section_review.py`；转录模型和 MCP 服务按 README 安装，歌曲由用户提供。实际布局不同时先定位对应资源。安装目录存在不代表模型推理已通过。
 
 ## 环境与模型
 
-先启用已经安装转录依赖的 Python 环境；下文的 `python` 指该环境的解释器。虚拟环境应在当前电脑重新创建，不直接搬移其他电脑的环境目录。使用 `python -m transkun.transcribe` 和 `python -m pip`，避免旧的独立启动器引用失效解释器。
+以下 Windows 示例直接调用仓库的 `.venv/Scripts/python.exe`；macOS/Linux 使用 `.venv/bin/python`。虚拟环境应在当前电脑按 `requirements-model.txt` 重新创建，不直接搬移其他电脑的环境目录。通过解释器的 `-m` 调用模型和 pip，避免旧的独立启动器引用失效解释器。
 
 原流程使用过 TransKun 2.0.1；实际版本、权重及配置以当前安装为准。以下为已准备好模型与权重时的调用示例，歌曲路径需替换：
 
 ```powershell
-python -m transkun.transcribe './songs/我的曲目/钢琴.wav' './songs/我的曲目/候选.mid' --device cpu
+.\.venv\Scripts\python.exe -m transkun.transcribe './songs/我的曲目/钢琴.wav' './songs/我的曲目/候选.mid' --device cpu
 ```
 
 执行前确认 torch 和模型可实际导入、权重可读、音频可解码。原流程使用的 TransKun pydub 读取代码按 16 位幅值归一化，优先提供确认过的 16-bit PCM WAV，同时保留原音频。FFmpeg 从 `PATH` 或用户现有配置定位；文件存在不等于 pydub 能自动找到，必要时仅在本次进程环境中配置。
@@ -44,7 +44,7 @@ MuseScore 从系统命令或用户现有配置定位，不假设固定安装目�
 
 ```powershell
 $reviewTool = './tools/校对可参考使用脚本/section_review.py'
-python $reviewTool './songs/我的曲目/校对.json' init --score './songs/我的曲目/output/初稿.mscz' --audio './songs/我的曲目/钢琴.mp3' --name 前奏 --start 1 --end 8
+.\.venv\Scripts\python.exe $reviewTool './songs/我的曲目/校对.json' init --score './songs/我的曲目/output/初稿.mscz' --audio './songs/我的曲目/钢琴.mp3' --name 前奏 --start 1 --end 8
 ```
 
 替换示例路径和小节号，先准备歌曲目录。命令行参数相对工作区解析；`init` 将音频和谱面路径写成相对配置文件的路径，上例得到 `audio: 钢琴.mp3`、`score: output/初稿.mscz`，不要再次添加 `songs/我的曲目` 前缀。段落起止用印刷编号，包含两端。补充实际确认的 `offset_seconds`、`bpm` 或 `anchors`，按乐句增加 `sections`。不可继承其他歌曲的速度、偏移或历史小节映射。

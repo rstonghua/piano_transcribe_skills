@@ -1,35 +1,28 @@
 # 校对工具与路径约定
 
-以下说明外部校对工具的接口与限制，相关脚本和环境不包含在本 skill 中。工具根目录示例记为 `T = ./tools`，相对用户扒谱工作区根目录，不相对本文件或 skill 安装目录；实际布局不同则按用户配置定位。接口与行为来自原流程使用的工具版本，执行时核对当前源码。
+以下说明仓库附带校对脚本的接口与限制。工具根目录记为 `T = ./tools`，相对完整仓库工作区根目录，不相对本文件或 skill 安装目录；实际布局不同则按用户配置定位。只安装 skill 不会安装仓库根目录的工具，需要保留完整 checkout。
 
 ## 工具地图
 
 | 资源（相对 T） | 用途 | 执行影响与适用范围 |
 |---|---|---|
 | `校对可参考使用脚本/section_review.py` | 通用分段校对 CLI | `init` 创建配置；`analyze` 分析；`plan` 导出已选改法；`compare` 比较谱面。不直接连接 MCP，不自动选音。 |
-| `校对可参考使用脚本/使用说明.md` | 配置和命令示例 | 包含路径配置与迁移说明；命令示例从脚本目录运行。 |
-| `校对可参考使用脚本/闪光回忆.分段.json` | 尾奏 16 项修改样例 | 历史音频偏移和 BPM 仅适用于该录音；音频和成谱路径已修正到工具目录外的曲目目录。 |
-| `校对可参考使用脚本/score_common.py` | 专用脚本公共函数 | 从歌曲配置读取路径，仍使用有限时值类型；`fmt` 未按每个 voice 重置位置，不能当通用多声部解析器。 |
-| `校对可参考使用脚本/end_audio.py` | 第 155–166 小节的频谱分析例子 | 142 BPM、弱起、偏移 1.25 秒及小节映射均写死；顶层执行分析。 |
-| `校对可参考使用脚本/end_edit.py` | 专用离线改谱案例 | 顶层创建输出目录、写 MSCZ 和 MCP 指令；不是通用编辑库。 |
-| `校对可参考使用脚本/end_apply.py` | 历史 MCP 批处理案例 | 顶层连接 8766 并尝试写谱；硬编码版本 213500 与 167 小节，不直接复用执行。 |
-| `校对可参考使用脚本/end_verify.py` | 专用保存与排版核对 | 依赖离线输出、167 小节、末行 3 小节和 v11；不是全曲通用验谱器。 |
-| `.musescore-mcp-venv` | MCP 服务运行环境 | 包含 mcp、websockets；通过 Python 启动服务，不依赖搬移后旧的 exe 启动器路径。 |
+| `校对可参考使用脚本/使用说明.md` | 配置和命令示例 | 包含路径配置与迁移说明；命令示例从仓库根目录运行。 |
 | `mcp-musescore/mcp-musescore-main/server.py` | MuseScore MCP 服务 | 需要对应 MuseScore 窗口运行 QML 插件。已配置连接优先，不随意另启服务。 |
 
-表中的 `end_*.py`、`score_common.py` 和曲目 JSON 是原工具目录里的历史案例，不是本 skill 附带文件，也不是运行通用段落流程的必需入口。不要为了迁移技能而执行这些曲目专用脚本。
+校对和转录环境位于仓库根目录的 `.venv`，MCP 环境位于 `.venv-mcp`。`scripts/create_demo.py` 可生成不依赖真实歌曲的验证材料；`scripts/check_mcp.py` 检查服务启动与工具注册，实际窗口连接仍需单独核对。
 
-Python 环境需能导入实际脚本所需依赖，例如 NumPy、SciPy、PyYAML；MCP 服务另需其声明的依赖。环境可启动、模块可导入不代表整曲推理或实时改谱已通过。
+校对脚本需要 `requirements-review.txt` 中的 NumPy、SciPy，不依赖曲目专用脚本或 PyYAML；音频解码需 FFmpeg。MCP 服务另需其声明的依赖。环境可启动、模块可导入不代表整曲推理或实时改谱已通过。
 
 ## 路径修复与迁移
 
 区分三种基准：文档链接相对当前文档，命令参数相对工作区根目录，歌曲 JSON 内路径相对配置文件所在目录。新歌曲使用自己的 JSON，不沿用历史样例的音频、谱面、节拍和修改清单。
 
-若已有历史专用脚本，`MUSESCORE_REVIEW_CONFIG`、`MUSESCORE_PROOF_OUTPUT` 只配置其输入或输出，不会使写死的曲目改法变为通用流程。通用 `section_review.py` 通过命令行显式指定歌曲 JSON。
+通用 `section_review.py` 通过命令行显式指定歌曲 JSON，不依赖原作者的歌曲配置或环境变量。
 
 MuseScore、FFmpeg 从系统 `PATH` 或用户配置定位。MCP 客户端中的 Python 与 `server.py` 按实际安装位置配置；接口要求绝对路径时在运行时解析，不在通用 skill 中写死个人路径。
 
-迁移电脑时重新创建 Python 虚拟环境并安装依赖，不把已有环境目录当作便携包。下文 `python` 指已启用的校对环境；使用 `python -m pip` 管理依赖。
+迁移电脑时重新创建 Python 虚拟环境并安装依赖，不把已有环境目录当作便携包。下文直接使用仓库环境的解释器；macOS/Linux 将 `.venv/Scripts/python.exe` 换成 `.venv/bin/python`。
 
 ## 通用分段校对入口
 
@@ -38,11 +31,11 @@ MuseScore、FFmpeg 从系统 `PATH` 或用户配置定位。MCP 客户端中的 
 ```powershell
 $reviewTool = './tools/校对可参考使用脚本/section_review.py'
 $reviewCfg = './songs/我的曲目/校对.json'
-python $reviewTool $reviewCfg init --score './songs/我的曲目/output/校前.mscz' --audio './songs/我的曲目/钢琴.mp3' --name 主歌 --start 17 --end 24
-python $reviewTool $reviewCfg list
-python $reviewTool $reviewCfg analyze 主歌 --out './songs/我的曲目/output/主歌分析.txt'
-python $reviewTool $reviewCfg plan 主歌 --out './songs/我的曲目/output/主歌修改.json'
-python $reviewTool $reviewCfg compare 主歌 './songs/我的曲目/output/校后.mscz' --bars-per-system 4
+.\.venv\Scripts\python.exe $reviewTool $reviewCfg init --score './songs/我的曲目/output/校前.mscz' --audio './songs/我的曲目/钢琴.mp3' --name 主歌 --start 17 --end 24
+.\.venv\Scripts\python.exe $reviewTool $reviewCfg list
+.\.venv\Scripts\python.exe $reviewTool $reviewCfg analyze 主歌 --out './songs/我的曲目/output/主歌分析.txt'
+.\.venv\Scripts\python.exe $reviewTool $reviewCfg plan 主歌 --out './songs/我的曲目/output/主歌修改.json'
+.\.venv\Scripts\python.exe $reviewTool $reviewCfg compare 主歌 './songs/我的曲目/output/校后.mscz' --bars-per-system 4
 ```
 
 `init` 不覆盖已有配置。`analyze` 和 `plan` 的 `--out` 会覆盖指定输出文件。读取 MSCZ/MSCX 时会启动本机 MuseScore，导出到临时 MusicXML；这不是纯内存解析，也不能读取当前窗口未保存的修改。MusicXML/MXL 可直接读取。

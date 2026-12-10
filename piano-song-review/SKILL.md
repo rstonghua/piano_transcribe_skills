@@ -22,7 +22,7 @@ MCP 未连接且当前步骤需要实时谱面时，提示用户在目标谱窗�
 依赖位置与路径基准：
 
 - 分段 skill：[piano-section-review](../piano-section-review/SKILL.md)，相对当前文档；三个 skill 应安装在同一父目录。若由宿主安装到不同位置，按当前技能列表定位。
-- 通用段落 CLI：`./tools/校对可参考使用脚本/section_review.py`，相对用户扒谱工作区根目录，不相对 skill 安装目录。该外部脚本未包含在本 skill 中；实际工具目录不同则按用户配置定位。
+- 通用段落 CLI：`./tools/校对可参考使用脚本/section_review.py`，相对完整仓库工作区根目录，不相对 skill 安装目录。脚本随仓库提供；只安装本 skill 时还需定位完整 checkout 和已安装依赖的 `.venv`。
 
 依赖缺失时先定位对应技能，不声称已经调用。没有已有谱时，只有用户同时授权制作初稿才先使用 `piano-transcribe-draft`；仅需音频分段时可先给时间范围，但没有可对齐的乐谱就不能虚构小节范围或已完成校对。
 

@@ -2,6 +2,8 @@
 
 用于指导 Codex 根据钢琴音频制作 MuseScore 初稿，再逐段校对并完成全曲复核。适用于可访问本机音频、乐谱及工具的 Codex 环境。
 
+**模型提示：开发、测试、使用时均使用 GPT6-Astra，思考强度设为 High。** 请在客户端选择相应模型和思考强度；skill 文本本身不会切换模型。
+
 | 技能 | 用途 |
 | --- | --- |
 | [piano-transcribe-draft](piano-transcribe-draft/SKILL.md) | 从钢琴音频制作完整、可读且可演奏的乐谱初稿 |
@@ -9,6 +11,15 @@
 | [piano-song-review](piano-song-review/SKILL.md) | 划分歌曲结构，依次校对各段并完成全曲复核 |
 
 完整流程：**音频 → 初稿 → 划分段落 → 逐段校对 → 全曲复核 → 校订稿**。`piano-song-review` 会按顺序使用 `piano-section-review`，不用手动为每段重新发送指令。
+
+先下载完整仓库，再安装 skill 和依赖。以下命令以 **Windows PowerShell、Python 3.11、CPU 推理**为基准，从仓库根目录执行：
+
+```powershell
+git clone https://github.com/rstonghua/piano_transcribe_skills.git
+Set-Location piano_transcribe_skills
+```
+
+也可以下载 ZIP 后解压，并在解压目录打开 PowerShell。本文将该目录作为扒谱工作区。只使用 skill 安装器不会下载仓库根目录的工具和依赖清单，因此仍需保留这个完整 checkout。
 
 ## 1. 安装 skill
 
@@ -70,28 +81,148 @@
 只检查安装状态，暂不开始扒谱。
 ```
 
-## 2. 准备音频和工具环境
+## 2. 安装和配置运行环境
 
-**安装 skill 只安装工作流程，不会自动安装扒谱软件。** 本仓库不包含音频、成品谱、模型权重、Python 虚拟环境、MuseScore MCP 源码或 `section_review.py` 等外部脚本。
+仓库已包含通用[校对脚本](tools/校对可参考使用脚本/section_review.py)、[脚本教程](tools/校对可参考使用脚本/使用说明.md)、依赖清单、合成示例生成器和测试。模型、MuseScore 和 MCP 服务按以下步骤安装，不上传虚拟环境、模型权重或用户歌曲。
 
-| 资源 | 用途与要求 |
-| --- | --- |
-| 钢琴／键盘音轨 | 提供真实文件；建议使用已分离音轨。混音需说明，是否分离另行确定 |
-| MuseScore | 打开、保存可编辑谱，并导出 PDF 检查版式 |
-| MuseScore MCP | 实时读取和修改目标谱、写入疑点标记；目标窗口需运行对应插件 |
-| Python、FFmpeg | 音频解码、分析和格式转换 |
-| 钢琴转录模型 | 从零生成候选音符，例如 TransKun；模型与权重需单独安装，已有候选可复用 |
-| 校对脚本 | 参考流程使用外部 `section_review.py`；仓库未提供，缺失时要说明并评估可用替代工具 |
+### 2.1 Python、MuseScore 和 FFmpeg
 
-先在 Codex 中打开用于扒谱的工作目录。下文把这个目录称为“工作区”，示例布局如下；`tools/`、`songs/` 由你在工作区自行准备，不是仓库附带的资源：
+1. 安装 [Python 3.11](https://www.python.org/downloads/)（64 位，包含 Windows 的 `py` 启动器）及 [Git](https://git-scm.com/downloads)。本教程使用两个独立虚拟环境，不依赖 Anaconda。
+2. 安装 [MuseScore Studio](https://musescore.org/en/download) **4.7 或更新版本**，启动一次完成初始化。本文使用的 MCP 分支要求 4.7+；音乐文件用 MuseScore Studio 打开。
+3. 从 [FFmpeg 官方下载页](https://ffmpeg.org/download.html)选择 Windows 编译版，解压后将包含 `ffmpeg.exe`、`ffprobe.exe` 的 `bin` 目录加入用户 `PATH`。也将包含 `MuseScore4.exe` 的 MuseScore `bin` 目录加入用户 `PATH`。
+4. 重新打开终端和 Codex，使它们读取更新后的环境变量。确认：
+
+```powershell
+py -3.11 --version
+Get-Command ffmpeg, ffprobe, MuseScore4
+ffmpeg -version
+MuseScore4 --version | Out-String
+```
+
+使用 Windows“编辑账户的环境变量 → Path → 新建”填写你实际的程序目录，不要复制他人的盘符。也可在歌曲 JSON 中用 `musescore`、`ffmpeg` 指定相对 JSON 的程序路径；转录模型的音频解码仍需要能找到 FFmpeg。
+
+### 2.2 校对环境与钢琴转录模型
+
+先安装校对脚本依赖：
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-review.txt
+```
+
+从音频制作初稿时，再安装 CPU 版 PyTorch 和 TransKun：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install -r requirements-model.txt --only-binary=ncls
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m transkun.transcribe --help
+```
+
+[TransKun](https://github.com/Yujia-Yan/Transkun) 的 `2.0.1` 安装包包含默认 `pretrained/2.0.pt` 和 `2.0.conf`；通常无需另找模型权重。本仓库固定主要依赖版本，包括提供旧版 `pkg_resources` 接口的 setuptools，避免新版安装工具与模型入口不兼容。
+
+Windows 使用 `ncls==0.0.68` 的 Python 3.11 预编译包，并配合 NumPy 1.26.4；[该版本提供 Windows 64 位 wheel](https://pypi.org/project/ncls/0.0.68/)。`--only-binary=ncls` 避免意外进入 C++ 源码编译。请使用本教程指定的 Python 版本，不要将 ncls 或 NumPy 单独升级后继续假定该组合兼容。
+
+CPU 可以完成流程，速度取决于音频长度和硬件。需要 NVIDIA GPU 时，按 [PyTorch 官方安装表](https://pytorch.org/get-started/previous-versions/)选择与驱动兼容的 **torch 2.10.0 / torchaudio 2.10.0** CUDA 构建，替代上面的 CPU 安装命令；确认 `torch.cuda.is_available()` 为 `True` 后才使用 `--device cuda`。不要只把命令改成 CUDA 就认为 GPU 已配置。
+
+已有可用初稿、只需校对时，可先只安装 `requirements-review.txt`。命令直接指定虚拟环境的 Python，不必修改 PowerShell 执行策略或激活环境。
+
+### 2.3 安装对应的 MuseScore MCP
+
+本流程使用 [Kadoodly/mcp-musescore](https://github.com/Kadoodly/mcp-musescore)，需要其中的 `write_voice`、`replace_section`、`expected_version` 等接口。不要将其他同名 MCP 的服务或 QML 插件混在一起。
+
+```powershell
+git clone https://github.com/Kadoodly/mcp-musescore.git tools/mcp-musescore
+py -3.11 -m venv .venv-mcp
+.\.venv-mcp\Scripts\python.exe -m pip install -r tools/mcp-musescore/mcp-musescore-main/requirements.txt
+.\.venv-mcp\Scripts\python.exe -m pip check
+.\.venv-mcp\Scripts\python.exe scripts/check_mcp.py
+```
+
+`check_mcp.py` 只启动 MCP 服务、完成协议初始化并检查工具注册，不操作乐谱。依赖按该分支的 `requirements.txt` 安装，其中 `mcp[cli]<2` 对应其 `mcp.server.fastmcp` 导入方式。上游源码单独克隆在忽略目录中，按其自身许可证使用。
+
+如果 Git 克隆因网络停滞，可以下载[同一仓库的源码 ZIP](https://github.com/Kadoodly/mcp-musescore/archive/refs/heads/main.zip)，把解压后的最外层文件夹放到 `tools/mcp-musescore`。确认存在 `tools/mcp-musescore/mcp-musescore-main/server.py`，再执行上述依赖安装。
+
+然后安装 MuseScore 插件：
+
+1. 在 MuseScore“编辑 → 偏好设置 → 文件夹”中查看实际的“插件”目录。
+2. 将 `tools/mcp-musescore/mcp-musescore-main/musescore-mcp-websocket.qml` 复制到该目录。
+3. 重启 MuseScore，在“插件 → 管理插件”中启用 `musescore-mcp-websocket`。
+4. 打开目标钢琴谱，再从“插件”菜单运行它。**启用和运行是两步**；运行后才监听本机 `8765` 端口。升级 QML 后需要重新复制、重启并再次运行。
+
+### 2.4 将 MCP 接到 Codex
+
+**有 Codex CLI 时**，从仓库根目录运行以下命令；路径由当前 checkout 自动解析：
+
+```powershell
+$mcpPython = (Resolve-Path './.venv-mcp/Scripts/python.exe').Path
+$mcpServer = (Resolve-Path './tools/mcp-musescore/mcp-musescore-main/server.py').Path
+codex mcp add musescore --env PYTHONIOENCODING=utf-8 -- $mcpPython $mcpServer
+codex mcp list
+```
+
+如果已经有名为 `musescore` 的连接，先检查并更新对应条目，保留其他 MCP 配置。
+
+**没有 CLI 时**，执行下面的配置生成器，将输出合并到用户主目录 `.codex/config.toml` 中；已有 `[mcp_servers.musescore]` 时更新原条目，不重复添加：
+
+```powershell
+.\.venv-mcp\Scripts\python.exe scripts/print_mcp_config.py
+```
+
+生成器只打印配置，不修改用户设置；输出中的绝对路径按当前电脑生成，不包含作者的路径。MCP 由 Codex 启动，因此不要再单独运行一个 `server.py` 进程充当服务端。移动仓库或虚拟环境后重新生成配置。配置方式参考 [Codex MCP 命令文档](https://learn.chatgpt.com/docs/developer-commands#codex-mcp)。
+
+重新打开 Codex，在 MuseScore 中打开一份测试谱并运行插件，然后发送：
+
+```text
+请连接 MuseScore MCP，只读取当前乐谱，不修改。
+确认曲名、钢琴谱表、小节数和当前连接端点，并确认具备
+get_score、write_voice、replace_section、add_text、export_score 等工具。
+```
+
+只有这一步读到正确的目标谱，才完成实际连接验证。本教程使用上游默认的本机 `8765` 端口，同一时刻只在目标窗口运行该插件。该上游版本不读取 `MUSESCORE_PORT` 环境变量；多窗口多端口属于额外配置，需要同时调整插件和服务端，不能仅加环境变量。
+
+### 2.5 跑通最小示例
+
+不必先准备真实歌曲。生成两小节的合成测试音频、MusicXML 和相对路径配置，然后实际分析：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/create_demo.py
+.\.venv\Scripts\python.exe './tools/校对可参考使用脚本/section_review.py' './songs/demo/review.json' list
+.\.venv\Scripts\python.exe './tools/校对可参考使用脚本/section_review.py' './songs/demo/review.json' analyze demo --out './songs/demo/report.txt'
+.\.venv\Scripts\python.exe './tools/校对可参考使用脚本/section_review.py' './songs/demo/review.json' plan demo --out './songs/demo/plan.json'
+.\.venv\Scripts\python.exe './tools/校对可参考使用脚本/section_review.py' './songs/demo/review.json' compare demo './songs/demo/demo.musicxml'
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+预期：报告包含两小节和录音时间；空修改清单生成空 `sequence`；同谱比较报告无段外变化；五项测试通过。测试中的音频分析需要 FFmpeg 在 `PATH`，若显示 `skipped` 就尚未覆盖该环节。重复运行示例生成器会重写 `songs/demo` 中的三个示例文件。
+
+安装模型后，再验证实际推理和 MIDI 生成：
+
+```powershell
+.\.venv\Scripts\python.exe -m transkun.transcribe './songs/demo/demo.wav' './songs/demo/candidate.mid' --device cpu
+.\.venv\Scripts\python.exe -c "import pretty_midi; m=pretty_midi.PrettyMIDI('songs/demo/candidate.mid'); print('MIDI notes:', sum(len(i.notes) for i in m.instruments))"
+MuseScore4 -o './songs/demo/demo.mscz' './songs/demo/demo.musicxml' | Out-String
+MuseScore4 -o './songs/demo/demo.pdf' './songs/demo/demo.mscz' | Out-String
+```
+
+合成音频只用于检查依赖、模型加载和文件生成，不用于评价真实钢琴扒谱准确率。打开导出的谱面和 PDF 检查，再按上一节验证 MCP 实际连接。
+
+PowerShell 示例中的 `| Out-String` 让命令等待 MuseScore 导出进程结束，避免下一步在文件尚未写好时读取它。
+
+### 2.6 对自己的歌曲运行
+
+将钢琴／键盘音轨放入歌曲目录，尽量使用已经分离的音轨。以仓库根目录为工作区，安装后的主要布局为：
 
 ```text
 扒谱工作区/
+├── .venv/                         # 校对与转录环境，本地生成
+├── .venv-mcp/                     # MCP 环境，本地生成
 ├── tools/
 │   ├── 校对可参考使用脚本/
-│   │   └── section_review.py
+│   │   ├── section_review.py       # 仓库附带
+│   │   └── 使用说明.md
 │   └── mcp-musescore/
-│       └── mcp-musescore-main/
+│       └── mcp-musescore-main/     # 从上游安装
 │           ├── server.py
 │           └── skills/mcp-musescore/references/
 └── songs/
@@ -108,7 +239,17 @@
 - Python 使用已经准备好依赖的环境；MuseScore、FFmpeg 从系统命令或现有配置定位。实际工具目录不同，先告诉 Codex 对应位置。
 - MCP 接口需要绝对路径时，由助手在运行时将相对路径解析为绝对路径；文档不写死某台电脑的盘符或用户名。
 
-首次使用可发送：
+先创建输出目录，并把音频转换为模型使用的 16-bit PCM WAV：
+
+```powershell
+New-Item -ItemType Directory -Force './songs/我的曲目/output' | Out-Null
+ffmpeg -i './songs/我的曲目/钢琴.mp3' -c:a pcm_s16le './songs/我的曲目/钢琴.wav'
+.\.venv\Scripts\python.exe -m transkun.transcribe './songs/我的曲目/钢琴.wav' './songs/我的曲目/output/候选.mid' --device cpu
+```
+
+TransKun 输出候选 MIDI，仍需助手根据节拍、弱起、分手及记谱要求制作 MuseScore 初稿。可以让下节的完整指令接手，并说明已经有 `output/候选.mid`，避免重复推理；也可以直接把原音频交给助手执行完整流程。
+
+首次使用可发送以下环境检查提示；让助手直接调用 `.venv` 和 `.venv-mcp` 的解释器，不使用未安装依赖的系统 Python：
 
 ```text
 请为这三个钢琴 skill 检查当前工作区的运行环境。
@@ -118,6 +259,20 @@
 区分“已经可用”和“仍需安装／提供”的部分，并检查 skill 中的工具路径是否匹配。
 先报告缺项及配置办法，暂不开始整曲转录。
 ```
+
+### 常见问题
+
+| 现象 | 处理 |
+| --- | --- |
+| `ffmpeg` / `MuseScore4` 找不到 | 检查实际可执行文件目录和 `PATH`，重新打开终端与 Codex；脚本也支持歌曲 JSON 中的程序路径 |
+| `pkg_resources` 找不到 | 在 `.venv` 中重新安装 `requirements-model.txt` 的固定 setuptools 版本 |
+| ncls 要求 C++ 编译器／没有匹配安装包 | 确认使用 Windows 64 位 Python 3.11 和本仓库的固定 ncls、NumPy 版本；不要直接执行不受约束的 `pip install transkun` |
+| `mcp.server.fastmcp` 找不到 | 使用 `.venv-mcp` 并安装对应分支的 requirements，不把服务迁到 mcp 2.x |
+| MCP 初始化成功但连不上 MuseScore | 在正确谱窗口运行 QML 插件；检查端口，不只看插件管理器里的启用状态 |
+| 导出文件为 0 字节／保存报错 | 按 skill 的写盘恢复流程保留窗口和有效版本，不把空文件作为交付 |
+| 只安装 skill 后找不到脚本 | 下载完整仓库，并让 Codex 在该目录工作；skill 安装器不安装仓库根目录的工具 |
+
+macOS/Linux 可按相同目录布局，将 `py -3.11` 换成 `python3.11`、`.venv/Scripts/python.exe` 换成 `.venv/bin/python`（MCP 环境同理）；应用命令以实际安装为准。本文主要验证 Windows，其他平台需要自行完成最小示例和连接检查。
 
 ## 3. 从音频直接做到全曲校订稿
 
@@ -189,6 +344,28 @@
 完成后读回、保存，将仍不确定的位置按原始音频时间标在谱内。
 ```
 
+### 首轮扒谱和校对后，再精修可读性与可弹性
+
+第一次扒谱及校对完成后，可以追加这句提示，让模型继续复查当前结果：
+
+```text
+请你进行全段核对，尤其要保证人类可读性与可弹性
+```
+
+如果希望明确范围和保留已有修改，可直接使用下面的完整版本：
+
+```text
+请你进行全段核对，尤其要保证人类可读性与可弹性。
+请基于刚完成的当前校订稿，使用 $piano-song-review 复核本次整首曲目的全部段落，
+按需要使用 $piano-section-review 精修，不从最初的候选或初稿重新覆盖。
+保留已有校对和我的手工修改，重点检查双手分配、谱号、节奏分组、碎休止、
+连线、和弦跨度、连续跳跃、保持音和前后衔接，以及密集段落的排版。
+优先通过分手和记谱改善演奏；忠实保留原音区，不擅自删音或移八度。
+完成后保存新的校订版本，说明实际调整、已做的检查和仍需人工核验的位置。
+```
+
+这个提示适合首轮之后继续改善谱面；模型应说明实际检查结果，不能把可读性改善等同于逐音准确或真人试奏通过。
+
 ### 中断后继续
 
 ```text
@@ -209,3 +386,15 @@
 - 报告明确区分信号分析、实际核听、结构检查和视觉验谱；未完成项如实保留。
 
 运行细节见[初稿工具](piano-transcribe-draft/references/draft-tools.md)、[校对工具](piano-section-review/references/toolchain.md)、[MCP 写入与交付](piano-section-review/references/mcp-delivery.md)及[计划与进度](piano-song-review/references/plan-and-progress.md)。
+
+## 6. 已验证的范围
+
+2026-12-10，在 Windows、Python 3.11 的独立虚拟环境中验证了：
+
+- 校对与模型依赖安装，两个环境的 `pip check` 均通过。
+- TransKun 2.0.1 + PyTorch 2.10.0 CPU 运行合成示例，生成可解析的 MIDI，共 8 个音符。
+- 五项脚本测试：歌曲目录搬移、弱起编号映射、段外改动识别、MXL 读取、真实 FFmpeg 音频解码分析。
+- MuseScore 将示例导出为有效 MSCZ、PDF；校对脚本读回 MSCZ，与原 MusicXML 的比较无音乐事件变化。
+- 从上游取得的 MCP 服务完成协议初始化，注册 70 个工具，包含本流程所需接口；生成的配置指向当前电脑的真实文件。
+
+上述验证不等于真实歌曲已逐音校准，也不包含新电脑上的插件界面操作、真人试奏或 GPU 验证。首次使用仍需按第 2.4 节读回目标谱，确认 MuseScore 与 Codex 的实际连接。

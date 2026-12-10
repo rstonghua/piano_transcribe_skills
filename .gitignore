@@ -1,6 +1,12 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-mcp/
+tools/mcp-musescore/
+tools/ffmpeg/
+songs/
+local-checks/
+mcp-config.local.toml
 venv/
 .env
 .env.*
