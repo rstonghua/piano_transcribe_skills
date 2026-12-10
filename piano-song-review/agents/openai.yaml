@@ -1,0 +1,4 @@
+interface:
+  display_name: "整曲分段校对"
+  short_description: "先按歌曲结构和乐句划分段落，再依次调用分段校对技能完成全曲优化与验谱"
+  default_prompt: "请使用 $piano-song-review，根据音频和现有乐谱划分歌曲段落，然后依次使用 $piano-section-review 校对全部段落，记录进度并交付完整校订谱。"

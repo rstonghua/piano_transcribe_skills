@@ -1,0 +1,4 @@
+interface:
+  display_name: "钢琴谱分段校对优化"
+  short_description: "对照音频校对已有乐谱的指定段落，修正音符与律动并改善可读性和可演奏性"
+  default_prompt: "请使用 $piano-section-review，对照录音校对现有乐谱的指定段落，修正音符与律动，并按我的要求优化分手、和弦标记与分行。"

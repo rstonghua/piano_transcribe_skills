@@ -1,0 +1,4 @@
+interface:
+  display_name: "钢琴音频生成初稿"
+  short_description: "从钢琴音频生成完整乐谱初稿，处理节拍对齐、双手分配、记谱与基本排版"
+  default_prompt: "请使用 $piano-transcribe-draft，根据我的钢琴音频制作可读、可演奏的完整 MuseScore 初稿，并记录后续需要精校的段落。"
