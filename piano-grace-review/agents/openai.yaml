@@ -1,0 +1,4 @@
+interface:
+  display_name: "钢琴倚音整理"
+  short_description: "全曲校对后专项整理倚音，保留音高顺序并核验主干节奏、播放和排版"
+  default_prompt: "请使用 $piano-grace-review，对全曲校对后的钢琴谱进行倚音专项整理，保留音高与顺序，并完成播放事件和最终排版检查。"
