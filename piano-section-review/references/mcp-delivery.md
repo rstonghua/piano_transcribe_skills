@@ -2,7 +2,7 @@
 
 ## 先读取当前接口
 
-本地参数文档：`D:/扒谱实验/可复用工具/mcp-musescore/mcp-musescore-main/skills/mcp-musescore/references/tools.md`。构造写入参数前读取相关部分；连接问题参考同目录 `architecture.md` 与 `client-configuration.md`。以当前工具 schema 和源码为准，不猜测参数。
+外部 MCP 参数文档的示例位置：`./tools/mcp-musescore/mcp-musescore-main/skills/mcp-musescore/references/tools.md`，相对用户扒谱工作区根目录，不相对本文件。MCP 源码和文档未包含在本 skill 中，按实际安装位置定位。构造写入参数前读取相关部分；连接问题参考同目录 `architecture.md` 与 `client-configuration.md`。以当前工具 schema 和源码为准，不猜测参数。接口要求绝对文件路径时，在运行时基于工作区解析相对路径，不把个人路径写回通用文档。
 
 默认插件端口为 8765，历史 B 端脚本使用 8766。先确定用户目标窗口、曲名、谱表、小节内容和连接端点，再写入；仅“已连接”不足以证明是目标谱。
 

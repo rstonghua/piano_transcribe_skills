@@ -1,29 +1,28 @@
 # 初稿工具与成谱接口
 
-本机工具根目录为 `D:/扒谱实验/可复用工具`。以下依据本机文件与入口源码，运行时核对当前环境；安装目录存在不代表模型推理已通过。
+以下命令从用户扒谱工作区根目录运行：`./tools` 为外部工具目录示例，`./songs/我的曲目` 为歌曲目录示例，均不相对本 skill 的安装目录。实际布局不同时先定位对应资源；这些工具、模型与歌曲文件未包含在本仓库中。安装目录存在不代表模型推理已通过。
 
 ## 环境与模型
 
-转录环境：`D:/扒谱实验/可复用工具/.piano-transcription-venv/Scripts/python.exe`。依赖基础解释器 `D:/Anaconda3/envs/engram`，不是跨电脑便携包。PowerShell 与批处理激活入口已按自身位置定位；直接调用 Python，避免搬移后可能含旧路径的 `transkun.exe`、`pip.exe`。包管理使用 `python -m pip`。
+先启用已经安装转录依赖的 Python 环境；下文的 `python` 指该环境的解释器。虚拟环境应在当前电脑重新创建，不直接搬移其他电脑的环境目录。使用 `python -m transkun.transcribe` 和 `python -m pip`，避免旧的独立启动器引用失效解释器。
 
-本地有 TransKun 2.0.1 及 `pretrained/2.0.pt`、`2.0.conf`。入口如下，歌曲路径需替换：
+原流程使用过 TransKun 2.0.1；实际版本、权重及配置以当前安装为准。以下为已准备好模型与权重时的调用示例，歌曲路径需替换：
 
 ```powershell
-$draftPy = 'D:/扒谱实验/可复用工具/.piano-transcription-venv/Scripts/python.exe'
-& $draftPy -m transkun.transcribe 'D:/音乐/曲目/钢琴.wav' 'D:/音乐/曲目/候选.mid' --device cpu
+python -m transkun.transcribe './songs/我的曲目/钢琴.wav' './songs/我的曲目/候选.mid' --device cpu
 ```
 
-执行前确认 torch 和模型可实际导入、权重可读、音频可解码。TransKun 的 pydub 读取代码按 16 位幅值归一化，优先提供确认过的 16-bit PCM WAV，同时保留原音频。本机 FFmpeg 为 `D:/Audio_Jam/Audio Jam/lib/win32/ffmpeg.exe`；路径存在不等于 pydub 能自动找到，必要时仅在本次进程环境中配置。
+执行前确认 torch 和模型可实际导入、权重可读、音频可解码。原流程使用的 TransKun pydub 读取代码按 16 位幅值归一化，优先提供确认过的 16-bit PCM WAV，同时保留原音频。FFmpeg 从 `PATH` 或用户现有配置定位；文件存在不等于 pydub 能自动找到，必要时仅在本次进程环境中配置。
 
-另有 piano_transcription_inference 0.0.6，提供 `PianoTranscription`、`load_audio`、`sample_rate`。构造器默认 CUDA，缺少权重会尝试下载，使用时明确设备和权重路径。本次未运行模型推理，不承诺其当前依赖组合已通过端到端验证。
+可选模型 `piano_transcription_inference` 的 0.0.6 版本提供 `PianoTranscription`、`load_audio`、`sample_rate`。该版本构造器默认 CUDA，缺少权重会尝试下载，使用时明确设备和权重路径。这里只说明候选接口，不表示当前电脑已安装或已通过端到端验证。
 
 优先复用已有候选结果；多模型分歧用于定位可疑位置，不以多数票定音。候选音符还需节拍映射、时值量化、分手和记谱整理；当前工具文件夹没有已验证的一键音频到可演奏定稿程序。
 
 ## 成谱与 MCP
 
-MuseScore 本机程序：`C:/Program Files/MuseScore 4/bin/MuseScore4.exe`。MCP 服务为工具根目录下 `mcp-musescore/mcp-musescore-main/server.py`，运行环境为 `.musescore-mcp-venv/Scripts/python.exe`。服务目录的 `mcp_config.json` 已修正为本机路径；不要无故更改当前活动连接。
+MuseScore 从系统命令或用户现有配置定位，不假设固定安装目录。MCP 服务的示例位置为 `./tools/mcp-musescore/mcp-musescore-main/server.py`，使用已安装该服务依赖的 Python 环境运行。客户端配置中的解释器和服务路径按实际环境填写；不要无故更改当前活动连接。
 
-构造写入前读取实际文档：`D:/扒谱实验/可复用工具/mcp-musescore/mcp-musescore-main/skills/mcp-musescore/references/tools.md`。MCP 不会听音频或自动决定正确音符。
+构造写入前读取实际文档，示例位置为 `./tools/mcp-musescore/mcp-musescore-main/skills/mcp-musescore/references/tools.md`。MCP 不会听音频或自动决定正确音符。接口要求绝对文件路径时，运行时基于工作区解析相对路径。
 
 - 先确认目标窗口和工作谱，再读当前版本；写入带 `expected_version`，冲突后先读变化，保留用户编辑。
 - 无目标谱时可先生成 MusicXML，再用可用方式打开并保存。当前 MCP 的 `open_score` 仅在窗口没有已打开谱时工作；不要为此擅自关闭用户谱面。
@@ -44,11 +43,10 @@ MuseScore 本机程序：`C:/Program Files/MuseScore 4/bin/MuseScore4.exe`。MCP
 通用入口 `section_review.py` 可以创建后续所需配置，不直接连接 MCP：
 
 ```powershell
-$draftPy = 'D:/扒谱实验/可复用工具/.piano-transcription-venv/Scripts/python.exe'
-$reviewTool = 'D:/扒谱实验/可复用工具/校对可参考使用脚本/section_review.py'
-& $draftPy $reviewTool 'D:/音乐/曲目/校对.json' init --score 'D:/音乐/曲目/初稿.mscz' --audio 'D:/音乐/曲目/钢琴.mp3' --name 前奏 --start 1 --end 8
+$reviewTool = './tools/校对可参考使用脚本/section_review.py'
+python $reviewTool './songs/我的曲目/校对.json' init --score './songs/我的曲目/output/初稿.mscz' --audio './songs/我的曲目/钢琴.mp3' --name 前奏 --start 1 --end 8
 ```
 
-替换示例路径和小节号。歌曲路径相对配置文件解析；段落起止用印刷编号，包含两端。补充实际确认的 `offset_seconds`、`bpm` 或 `anchors`，按乐句增加 `sections`。不可继承《闪光回忆》的 142 BPM、1.25 秒偏移或历史小节映射。
+替换示例路径和小节号，先准备歌曲目录。命令行参数相对工作区解析；`init` 将音频和谱面路径写成相对配置文件的路径，上例得到 `audio: 钢琴.mp3`、`score: output/初稿.mscz`，不要再次添加 `songs/我的曲目` 前缀。段落起止用印刷编号，包含两端。补充实际确认的 `offset_seconds`、`bpm` 或 `anchors`，按乐句增加 `sections`。不可继承其他歌曲的速度、偏移或历史小节映射。
 
 后续 `piano-section-review` 使用该配置分析所选段落。`plan` 只把已选改法转为 MCP 参数，不会从候选中自动选出正确音符。
