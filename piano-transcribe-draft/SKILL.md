@@ -1,5 +1,6 @@
 ---
 name: piano-transcribe-draft
+license: PolyForm-Noncommercial-1.0.0
 description: 根据钢琴音频从零制作完整、可读且可演奏的 MuseScore 扒谱初稿，包括候选转录、节拍与弱起对齐、时值量化、双手分配、基本和弦标注及排版。用于没有成形乐谱或明确要求重新制作初稿的任务；已有谱面的指定段落校对使用 piano-section-review。
 ---
 

@@ -1,5 +1,6 @@
 ---
 name: piano-section-review
+license: PolyForm-Noncommercial-1.0.0
 description: 对照钢琴音频按歌曲段落校对已有 MuseScore 乐谱，修正音符、重击与律动，优化分手、记谱、和弦标记及可演奏性。用于继续校对某小节起的下一部分、密集音型纠错或已有谱面整理；从零制作音频扒谱初稿使用 piano-transcribe-draft。
 ---
 

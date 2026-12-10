@@ -1,5 +1,6 @@
 ---
 name: piano-song-review
+license: PolyForm-Noncommercial-1.0.0
 description: 根据音频与已有乐谱划分歌曲结构和校对段落，再按顺序使用 piano-section-review 校对每段并汇总全曲结果。用于自动分段后逐段优化整首钢琴谱、整曲连续校对或恢复未完成的分段任务；仅制作初稿使用 piano-transcribe-draft，仅指定一个已有段落使用 piano-section-review。
 ---
 
